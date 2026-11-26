@@ -15,7 +15,7 @@ const SORT_OPTIONS: { id: CategoryItemSortOrder; label: string }[] = [
   { id: 'za', label: 'Z–A' },
 ];
 
-export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSortChange, selecting, selectedCount, onSelectingChange, onAssignCategory, onAddCategory }: {
+export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSortChange, selecting, selectedCount, onSelectingChange, onAssignCategory, onAddCategory, onAssignUser }: {
   items: Item[];
   filter: string | null;
   onFilterChange: (value: string | null) => void;
@@ -25,10 +25,15 @@ export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSo
   selectedCount: number;
   onSelectingChange: (value: boolean) => void;
   onAssignCategory: (categoryName: string) => Promise<boolean>;
+  onAssignUser?: (userId: string) => Promise<boolean>;
   onAddCategory: (categoryName: string) => Promise<boolean>;
 }) {
   const app = useApp(); const styles = makeStyles(app.themeColors);
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
+  const [userSheetOpen, setUserSheetOpen] = useState(false);
+  const members = app.state.profiles.filter((profile) => app.state.groupMembers.some(
+    (member) => member.group_id === app.activeGroupId && member.profile_id === profile.id,
+  ));
   const [newCategoryOpen, setNewCategoryOpen] = useState(false);
   const [manageCategoriesOpen, setManageCategoriesOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -61,9 +66,27 @@ export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSo
       <Text style={styles.label}>Sorteeri</Text>
       <View style={styles.chips}>{SORT_OPTIONS.map((option) => <Chip key={option.id} label={option.label} selected={sort === option.id} onPress={() => onSortChange(option.id)} colors={app.themeColors} />)}</View>
       <View style={styles.divider} />
-      <View style={styles.selectionRow}><View style={{ flex: 1 }}><Text style={styles.selectionTitle}>{selecting ? selectedCount ? `${selectedCount} asja valitud` : 'Vali kaardilt asjad' : 'Muuda mitut asja korraga'}</Text><Text style={styles.selectionHint}>{selecting ? 'Märgitud asjadele saab määrata ühise kategooria.' : 'Kasulik, kui mitu asja kuuluvad samasse kategooriasse.'}</Text></View><Button label={selecting ? 'Loobu' : 'Vali mitu'} variant="secondary" onPress={() => onSelectingChange(!selecting)} />{selecting ? <Button label="Määra kategooria" onPress={() => setCategorySheetOpen(true)} disabled={!selectedCount || saving} /> : null}</View>
+      <Text style={styles.selectionTitle}>{selecting ? selectedCount ? `${selectedCount} asja valitud` : 'Vali asjad' : 'Muuda mitut asja korraga'}</Text>
+      <View style={styles.selectionRow}>
+        <Button label={selecting ? 'Loobu' : 'Vali mitu'} variant="secondary" onPress={() => onSelectingChange(!selecting)} />
+        {selecting && <Button label="Määra kategooria" onPress={() => setCategorySheetOpen(true)} disabled={!selectedCount || saving} />}
+        {selecting && onAssignUser && <Button label="Määra kasutajale" onPress={() => setUserSheetOpen(true)} disabled={!selectedCount || saving} />}
+      </View>
     </View>
 
+    <Sheet visible={userSheetOpen} title="Määra kasutajale" onClose={() => { if (!saving) setUserSheetOpen(false); }}>
+      {members.map((profile) => <Button key={profile.id} label={profile.display_name} variant="secondary" disabled={saving || !selectedCount} onPress={async () => {
+        if (saving || !onAssignUser) return;
+        setSaving(true);
+        try {
+          const saved = await onAssignUser(profile.id);
+          setUserSheetOpen(false);
+          if (saved) onSelectingChange(false);
+        } finally {
+          setSaving(false);
+        }
+      }} />)}
+    </Sheet>
     <Sheet visible={newCategoryOpen} title="Uus kategooria" onClose={() => { if (!saving) { setNewCategoryOpen(false); setNewCategoryName(''); } }}><Field label="Kategooria nimi" value={newCategoryName} onChangeText={setNewCategoryName} placeholder="Näiteks Lemmikloom" autoFocus /><Button label={saving ? 'Lisan…' : 'Lisa kategooria'} icon="+" onPress={() => void add()} disabled={saving || !newCategoryName.trim()} /></Sheet>
     <Sheet visible={manageCategoriesOpen} title="Halda kategooriaid" onClose={() => { if (!saving) setManageCategoriesOpen(false); }}><Text style={styles.sheetHint}>Kustutatud kategooria tooted liiguvad automaatselt kategooriasse „Üldine“.</Text><View style={styles.choices}>{categoryNames.map((name) => { const isDefault = normalizeCategoryName(name) === normalizeCategoryName('Üldine'); return <View key={normalizeCategoryName(name)} style={styles.manageRow}><View style={{ flex: 1 }}><Text style={styles.choiceText}>{name}</Text><Text style={styles.categoryMeta}>{isDefault ? 'Vaikekategooria' : `${counts.get(normalizeCategoryName(name)) ?? 0} asja selles vaates`}</Text></View>{isDefault ? null : <Button label="Kustuta" variant="danger" onPress={() => remove(name)} disabled={saving} />}</View>; })}</View></Sheet>
     <Sheet visible={categorySheetOpen} title={`Määra ${selectedCount} asjale kategooria`} onClose={() => { if (!saving) setCategorySheetOpen(false); }}><Text style={styles.sheetHint}>Valik rakendub korraga kõigile märgitud asjadele.</Text><View style={styles.choices}>{categoryNames.map((name) => <Pressable key={normalizeCategoryName(name)} accessibilityRole="button" onPress={() => void assign(name)} style={({ pressed }) => [styles.choice, pressed && styles.pressed]}><View style={styles.choiceMark} /><Text style={styles.choiceText}>{name}</Text><AppIcon name="chevron-right" color={app.themeColors.muted} size={18} /></Pressable>)}</View></Sheet>

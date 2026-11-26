@@ -19,6 +19,7 @@ export default function FloatingScreen() {
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const allItems = app.state.items.filter((item) => !item.deleted_at && !item.assigned_to && item.status === 'unassigned' && !app.state.lists.find((list) => list.id === item.list_id)?.archived_at && !app.state.lists.find((list) => list.id === item.list_id)?.deleted_at);
+  const selectedAvailableIds = allItems.filter((item) => selectedIds.includes(item.id)).map((item) => item.id);
   const items = sortCategoryItems(app.state, filterItemsByCategory(app.state, allItems, categoryFilter), sortOrder);
   const categoryNames = availableCategoryNames(app.state);
   const [adding, setAdding] = useState(false); const [name, setName] = useState(''); const [quantity, setQuantity] = useState('1'); const [unit, setUnit] = useState(''); const [note, setNote] = useState(''); const [categoryName, setCategoryName] = useState(''); const [photo, setPhoto] = useState<SelectedPhoto | null>(null); const [saving, setSaving] = useState(false);
@@ -32,7 +33,8 @@ export default function FloatingScreen() {
   const increaseDuplicate = async () => { if (!duplicateItem || saving) return; setSaving(true); const saved = await app.increaseItemQuantity(duplicateItem.id, Number(quantity) || 1); setSaving(false); if (saved) { reset(); setAdding(false); } };
 
   return <Page title="Jooksev list" subtitle={app.isCreator ? 'Siin on ainult vabad asjad. Võetud asjad liiguvad kasutaja enda nimekirja.' : 'Siin on ainult vabad asjad. Võta need, mille saad ära tuua.'} action={app.isCreator ? <Button label="Lisa asi" icon="+" onPress={openAdding} /> : undefined}>
-    {allItems.length || categoryNames.length ? <ItemCategoryControls items={allItems} filter={categoryFilter} onFilterChange={setCategoryFilter} sort={sortOrder} onSortChange={setSortOrder} selecting={selecting} selectedCount={selectedIds.length} onSelectingChange={setSelectionMode} onAssignCategory={(value) => app.assignItemsCategory(selectedIds, value)} onAddCategory={app.addSharedCategory} /> : null}
+    {allItems.length || categoryNames.length ? <ItemCategoryControls items={allItems} filter={categoryFilter} onFilterChange={setCategoryFilter} sort={sortOrder} onSortChange={setSortOrder} selecting={selecting} selectedCount={selectedAvailableIds.length} onSelectingChange={setSelectionMode} onAssignCategory={(value) => app.assignItemsCategory(selectedAvailableIds, value)}
+      onAssignUser={app.isCreator ? (userId) => app.assignFloatingItems(selectedAvailableIds, userId) : undefined} onAddCategory={app.addSharedCategory} /> : null}
     {items.length ? items.map((item) => <ItemCard key={item.id} item={item} showCategory showAssignmentAction selection={selecting ? { selected: selectedIds.includes(item.id), onToggle: () => toggleSelected(item.id) } : undefined} />) : <Empty icon="○" title={allItems.length ? 'Selles kategoorias pole asju' : 'Jooksev list on tühi'} body={allItems.length ? 'Vali teine kategooria või kuva kõik asjad.' : app.isCreator ? 'Lisa siia esimene asi või jäta mõne nimekirja toode määramata.' : 'Kõik tooted on juba kellegi käes või tehtud.'} />}
     <Sheet visible={adding} title="Lisa jooksvasse listi" onClose={() => { if (!saving) { setAdding(false); reset(); } }}>
       <Field label="Nimetus" value={name} onChangeText={setName} placeholder="Näiteks piim" autoFocus />

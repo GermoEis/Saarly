@@ -23,6 +23,17 @@ beforeEach(() => {
 });
 
 describe('Supabase’i toote muutmine', () => {
+  it('määrab valitud vabad asjad korraga ja tagastab muudetud ridade arvu', async () => {
+    expect(await repository.assignFloatingItems(['item-a', 'item-b'], 'user-b')).toBe(1);
+    const [url, options] = request.fetch.mock.calls[0];
+    const filters = new URL(url).searchParams;
+    expect(filters.get('id')).toBe('in.(item-a,item-b)');
+    expect(filters.get('assigned_to')).toBe('is.null');
+    expect(filters.get('deleted_at')).toBe('is.null');
+    expect(filters.get('status')).toBe('eq.unassigned');
+    expect(JSON.parse(options.body)).toEqual({ assigned_to: 'user-b', status: 'accepted' });
+  });
+
   it('saadab määramise koos õige toote ja aktiivse olekuga', async () => {
     await repository.updateItem('item-a', { assigned_to: 'user-b', status: 'accepted' });
     const [url, options] = request.fetch.mock.calls[0];
