@@ -240,9 +240,9 @@ export class SupabaseRepository {
     const { data, error } = await this.client().rpc('create_quick_item', { target_group: groupId, item_name: values.name, item_quantity: values.quantity, item_unit: values.unit ?? null, item_note: values.note ?? null, item_category_name: values.category_name ?? null });
     if (error) throw error; return data as string;
   }
-  async assignFloatingItems(itemIds: string[], userId: string) {
+  async assignFloatingItems(itemIds: string[], userId: string, status: 'accepted' | 'purchased' = 'accepted') {
     const { data, error } = await this.client().from('items')
-      .update({ assigned_to: userId, status: 'accepted' })
+      .update({ assigned_to: userId, status })
       .in('id', itemIds).is('assigned_to', null).is('deleted_at', null)
       .eq('status', 'unassigned').select('id');
     if (error) throw error;

@@ -74,6 +74,7 @@ interface AppContextValue {
   addCategory: (listId: string, name: string) => void;
   addSharedCategory: (name: string) => Promise<boolean>;
   deleteSharedCategory: (name: string) => Promise<boolean>;
+  purchaseFloatingItems: (ids: string[]) => Promise<boolean>;
   assignFloatingItems: (ids: string[], userId: string) => Promise<boolean>;
   assignItemsCategory: (itemIds: string[], categoryName: string) => Promise<boolean>;
   toggleCategory: (id: string) => void;
@@ -674,14 +675,21 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     });
     return true;
   };
-  const assignFloatingItems = async (ids: string[], userId: string) => {
+  const assignFloatingItems = async (ids: string[], userId: string, status: 'accepted' | 'purchased' = 'accepted') => {
     if (!ids.length) return false;
     if (!hasSupabaseConfig) {
+      if (status === 'purchased') {
+        update((current) => ids.reduce((next, id) => {
+          const claimed = claimItem(next, id, userId);
+          return claimed.ok ? setItemOutcome(claimed.state, id, userId, 'purchased') : next;
+        }, current));
+        return true;
+      }
       for (const id of ids) await updateItem(id, { assigned_to: userId });
       return true;
     }
     try {
-      const count = await cloud.assignFloatingItems(ids, userId);
+      const count = await cloud.assignFloatingItems(ids, userId, status);
       await refreshCloud();
       if (count < ids.length) show(`Määratud ${count} asja ${ids.length}-st. Kontrolli värskendatud nimekirja.`);
       return count === ids.length;
@@ -689,6 +697,10 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       show(reasonMessage(error, 'Asjade määramine ebaõnnestus.'));
       return false;
     }
+  };
+  const purchaseFloatingItems = async (ids: string[]) => {
+    const userId = stateRef.current.currentUserId;
+    return userId ? assignFloatingItems(ids, userId, 'purchased') : false;
   };
   const markAllRead = () => { if (hasSupabaseConfig) void cloud.markNotificationsRead(state.currentUserId!).then(() => refreshCloud()).catch((error) => show(error.message)); else update((current) => ({ ...current, notifications: current.notifications.map((value) => value.user_id === current.currentUserId ? { ...value, read_at: value.read_at ?? now() } : value) })); };
   const addNote = async (input: Pick<Note, 'title' | 'content'> & Partial<Pick<Note, 'phone' | 'url' | 'pinned'>>) => {
@@ -821,7 +833,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const isCreator = canManageShoppingContent(state, state.currentUserId);
   const isAdmin = state.groupMembers.some((member) => member.profile_id === state.currentUserId && member.role === 'admin');
   const demoGroups: GroupMembership[] = state.groups.map((group) => ({ ...group, role: state.groupMembers.find((member) => member.group_id === group.id && member.profile_id === state.currentUserId)?.role ?? 'buyer' }));
-  const value: AppContextValue = { state, mode: hasSupabaseConfig ? 'supabase' : 'demo', ready, currentUser, isMember, isCreator, isAdmin, hasAuthSession: Boolean(authAccount), authEmail: authAccount?.email, authDisplayName: authAccount?.displayName, isAnonymousAccount: Boolean(authAccount?.isAnonymous), availableGroups: hasSupabaseConfig ? availableGroups : demoGroups, activeGroupId: hasSupabaseConfig ? activeGroupId : (state.groups[0]?.id ?? null), groupInvites, themeMode, themeColors, pendingUndo, isOnline, pendingOfflineActions, undoLastAction, enableWebNotifications, setThemeMode, renameGroup, removeMember, createGroup, switchGroup, createInvite, revokeInvite, signIn, signInEmail, registerEmail, linkEmailAccount, signInGoogle, joinGroup, signOut, resetDemo, claim, accept, decline, releaseAll, outcome, removeFromDelivery, addList, updateList, archiveList, deleteList, restoreList, addCategory, addSharedCategory, deleteSharedCategory, assignFloatingItems, assignItemsCategory, toggleCategory, renameCategory, reorderCategory, addItem, addQuickItem, increaseItemQuantity, updateItem, deleteItem, restoreItem, markAllRead, addNote, updateNote, deleteNote, setItemImage, removeItemImage, saveDelivery, createSettlement, markSettlementPaid, confirmSettlementPaid, cancelSettlement, createBarLedgerEntry, updateBarLedgerEntry, recordBarLedgerPayment, voidBarLedgerPayment, recordBarPrepayment, voidBarPrepayment, cancelBarLedgerEntry, saveBarProduct };
+  const value: AppContextValue = { state, mode: hasSupabaseConfig ? 'supabase' : 'demo', ready, currentUser, isMember, isCreator, isAdmin, hasAuthSession: Boolean(authAccount), authEmail: authAccount?.email, authDisplayName: authAccount?.displayName, isAnonymousAccount: Boolean(authAccount?.isAnonymous), availableGroups: hasSupabaseConfig ? availableGroups : demoGroups, activeGroupId: hasSupabaseConfig ? activeGroupId : (state.groups[0]?.id ?? null), groupInvites, themeMode, themeColors, pendingUndo, isOnline, pendingOfflineActions, undoLastAction, enableWebNotifications, setThemeMode, renameGroup, removeMember, createGroup, switchGroup, createInvite, revokeInvite, signIn, signInEmail, registerEmail, linkEmailAccount, signInGoogle, joinGroup, signOut, resetDemo, claim, accept, decline, releaseAll, outcome, removeFromDelivery, addList, updateList, archiveList, deleteList, restoreList, addCategory, addSharedCategory, deleteSharedCategory, purchaseFloatingItems, assignFloatingItems, assignItemsCategory, toggleCategory, renameCategory, reorderCategory, addItem, addQuickItem, increaseItemQuantity, updateItem, deleteItem, restoreItem, markAllRead, addNote, updateNote, deleteNote, setItemImage, removeItemImage, saveDelivery, createSettlement, markSettlementPaid, confirmSettlementPaid, cancelSettlement, createBarLedgerEntry, updateBarLedgerEntry, recordBarLedgerPayment, voidBarLedgerPayment, recordBarPrepayment, voidBarPrepayment, cancelBarLedgerEntry, saveBarProduct };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

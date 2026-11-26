@@ -34,6 +34,15 @@ describe('Supabase’i toote muutmine', () => {
     expect(JSON.parse(options.body)).toEqual({ assigned_to: 'user-b', status: 'accepted' });
   });
 
+  it('salvestab ostja ja ostetud oleku sama päringuga ainult vabadele asjadele', async () => {
+    await repository.assignFloatingItems(['item-a', 'item-b'], 'buyer', 'purchased');
+    expect(request.fetch).toHaveBeenCalledTimes(1);
+    const [url, options] = request.fetch.mock.calls[0];
+    expect(new URL(url).searchParams.get('assigned_to')).toBe('is.null');
+    expect(new URL(url).searchParams.get('status')).toBe('eq.unassigned');
+    expect(JSON.parse(options.body)).toEqual({ assigned_to: 'buyer', status: 'purchased' });
+  });
+
   it('saadab määramise koos õige toote ja aktiivse olekuga', async () => {
     await repository.updateItem('item-a', { assigned_to: 'user-b', status: 'accepted' });
     const [url, options] = request.fetch.mock.calls[0];
