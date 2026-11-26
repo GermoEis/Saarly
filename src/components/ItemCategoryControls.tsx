@@ -15,7 +15,8 @@ const SORT_OPTIONS: { id: CategoryItemSortOrder; label: string }[] = [
   { id: 'za', label: 'Z–A' },
 ];
 
-export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSortChange, selecting, selectedCount, onSelectingChange, onAssignCategory, onAddCategory, onAssignUser, onPurchase }: {
+export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSortChange, selecting, selectedCount, onSelectingChange, onAssignCategory, onAddCategory, onAssignUser, onPurchase, mobileFilters }: {
+  mobileFilters?: { open: boolean; close: () => void };
   items: Item[];
   filter: string | null;
   onFilterChange: (value: string | null) => void;
@@ -59,17 +60,22 @@ export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSo
     else Alert.alert('Kustuta kategooria?', message, [{ text: 'Loobu', style: 'cancel' }, { text: 'Kustuta', style: 'destructive', onPress: () => void run() }]);
   };
 
-  return <>
-    <View style={styles.card}>
-      <View style={styles.heading}><Text style={styles.label}>Filtreeri kategooria järgi</Text><View style={styles.headingActions}><Pressable accessibilityRole="button" onPress={() => setManageCategoriesOpen(true)} style={({ pressed }) => [styles.manageButton, pressed && styles.pressed]}><Text style={styles.manageText}>Halda</Text></Pressable><Pressable accessibilityRole="button" onPress={() => setNewCategoryOpen(true)} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}><AppIcon name="plus" color={app.themeColors.primaryDark} size={16} /><Text style={styles.addText}>Uus kategooria</Text></Pressable></View></View>
+  const filters = <>
+      <View style={styles.heading}><Text style={styles.label}>Filtreeri kategooria järgi</Text><View style={styles.headingActions}><Pressable accessibilityRole="button" onPress={() => { mobileFilters?.close(); setManageCategoriesOpen(true); }} style={({ pressed }) => [styles.manageButton, pressed && styles.pressed]}><Text style={styles.manageText}>Halda</Text></Pressable><Pressable accessibilityRole="button" onPress={() => { mobileFilters?.close(); setNewCategoryOpen(true); }} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}><AppIcon name="plus" color={app.themeColors.primaryDark} size={16} /><Text style={styles.addText}>Uus kategooria</Text></Pressable></View></View>
       <View style={styles.chips}><Chip label={`Kõik ${items.length}`} selected={!filter} onPress={() => onFilterChange(null)} colors={app.themeColors} />{categoryNames.map((name) => <Chip key={normalizeCategoryName(name)} label={`${name} ${counts.get(normalizeCategoryName(name)) ?? 0}`} selected={Boolean(filter && normalizeCategoryName(filter) === normalizeCategoryName(name))} onPress={() => onFilterChange(name)} colors={app.themeColors} />)}</View>
       <View style={styles.divider} />
       <Text style={styles.label}>Sorteeri</Text>
       <View style={styles.chips}>{SORT_OPTIONS.map((option) => <Chip key={option.id} label={option.label} selected={sort === option.id} onPress={() => onSortChange(option.id)} colors={app.themeColors} />)}</View>
-      <View style={styles.divider} />
+  </>;
+
+  return <>
+    {mobileFilters && <Sheet visible={mobileFilters.open} title="Filtreeri ja sorteeri" onClose={mobileFilters.close}>{filters}<Button label="Valmis" onPress={mobileFilters.close} /></Sheet>}
+    {(!mobileFilters || selecting) && <View style={mobileFilters ? styles.footer : styles.card}>
+      {!mobileFilters && filters}
+      {!mobileFilters && <View style={styles.divider} />}
       <Text style={styles.selectionTitle}>{selecting ? selectedCount ? `${selectedCount} asja valitud` : 'Vali asjad' : 'Muuda mitut asja korraga'}</Text>
       <View style={styles.selectionRow}>
-        <Button label={selecting ? 'Loobu' : 'Vali mitu'} variant="secondary" onPress={() => onSelectingChange(!selecting)} />
+        {!mobileFilters && <Button label={selecting ? 'Loobu' : 'Vali mitu'} variant="secondary" onPress={() => onSelectingChange(!selecting)} />}
         {selecting && <Button label="Määra kategooria" onPress={() => setCategorySheetOpen(true)} disabled={!selectedCount || saving} />}
         {selecting && onPurchase && <Button label="Määra ostetuks" disabled={!selectedCount || saving} onPress={async () => {
           setSaving(true);
@@ -81,7 +87,7 @@ export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSo
         }} />}
         {selecting && onAssignUser && <Button label="Määra kasutajale" onPress={() => setUserSheetOpen(true)} disabled={!selectedCount || saving} />}
       </View>
-    </View>
+    </View>}
 
     <Sheet visible={userSheetOpen} title="Määra kasutajale" onClose={() => { if (!saving) setUserSheetOpen(false); }}>
       {members.map((profile) => <Button key={profile.id} label={profile.display_name} variant="secondary" disabled={saving || !selectedCount} onPress={async () => {
@@ -108,6 +114,7 @@ function Chip({ label, selected, onPress, colors }: { label: string; selected: b
 }
 
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
+  footer: { paddingHorizontal: 12, paddingVertical: 8, gap: 5, backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.border },
   card: { backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 17, gap: 11 },
   heading: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   headingActions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 },
