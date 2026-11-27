@@ -67,7 +67,7 @@ export function ItemCard({ item, listRow = false, compact = false, showCategory 
         <View style={styles.topRow}>
           {selection && <View style={[styles.checkbox, selection.selected && styles.checkboxSelected]}>{selection.selected && <AppIcon name="check" size={17} color={app.themeColors.onPrimary} />}</View>}
           <Text style={[styles.name, styles.listRowName]}>{item.name}</Text>
-          <Text style={[styles.quantity, { maxWidth: '37%', textAlign: 'right' }]}>{item.quantity} {item.unit ?? 'tk'}</Text>
+          <Text style={[styles.quantity, { maxWidth: '37%', textAlign: 'right', fontVariant: ['tabular-nums'] }]}>{item.quantity} {item.unit ?? 'tk'}</Text>
         </View>
         {showCategory && <Text style={styles.quantity}>{categoryName}</Text>}
         {item.searched_before && <Text style={styles.warning}>Juba ühest poest otsitud{attempts.length ? ` (${attempts.length}×)` : ''}</Text>}

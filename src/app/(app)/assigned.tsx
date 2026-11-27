@@ -66,11 +66,18 @@ export default function AssignedScreen() {
       </View>;
     })}</View>;
   };
-  const controls = <ItemCategoryControls mobileFilters={{ open: filtersOpen, close: () => setFiltersOpen(false) }} items={allItems} filter={categoryFilter} onFilterChange={setCategoryFilter} sort={sortOrder} onSortChange={setSortOrder} selecting={selecting} selectedCount={selectedIds.length} onSelectingChange={setSelectionMode} onAssignCategory={(value) => app.assignItemsCategory(selectedIds, value)} onAddCategory={app.addSharedCategory} />;
+  const selectedToBuy = toBuy.filter((item) => selectedIds.includes(item.id));
+  const purchaseSelected = async () => {
+    for (const item of selectedToBuy) {
+      if (!await app.outcome(item.id, 'purchased')) return false;
+    }
+    return true;
+  };
+  const controls = <ItemCategoryControls mobileFilters={{ open: filtersOpen, close: () => setFiltersOpen(false) }} items={allItems} filter={categoryFilter} onFilterChange={(category) => { setCategoryFilter(category); setSelectedIds([]); }} sort={sortOrder} onSortChange={setSortOrder} selecting={selecting} selectedCount={selectedIds.length} purchaseCount={selectedToBuy.length} onPurchase={purchaseSelected} onSelectingChange={setSelectionMode} onAssignCategory={(value) => app.assignItemsCategory(selectedIds, value)} onAddCategory={app.addSharedCategory} />;
   return <View style={{ flex: 1 }}><Page inlineTitle title="Minu asjad" action={!selecting && allItems.some((item) => item.status === 'assigned' || item.status === 'accepted') ? <Button label="Vabasta kõik" variant="danger" onPress={releaseAll} /> : undefined}>
     <View style={styles.toolbar}>
       <Button label={categoryFilter ?? 'Filtreeri'} variant="secondary" onPress={() => setFiltersOpen(true)} />
-      <Button label={selecting ? 'Loobu' : 'Vali mitu'} variant="secondary" onPress={() => setSelectionMode(!selecting)} disabled={!allItems.length && !selecting} />
+      <Button label={selecting ? 'Loobu' : 'Vali mitu'} icon="☷" variant="ghost" onPress={() => setSelectionMode(!selecting)} disabled={!allItems.length && !selecting} />
     </View>
     {readyLists.length ? <View style={styles.shipAssignment}><Pressable accessibilityRole="button" accessibilityState={{ expanded: shipAssignmentOpen }} onPress={() => setShipAssignmentOpen((open) => !open)} style={styles.historyHead}><View style={styles.head}><Text style={styles.title}>Laeva määramine</Text><Text style={styles.count}>{readyLists.length}</Text></View><Text style={styles.historyToggle}>{shipAssignmentOpen ? 'Peida' : 'Ava'}</Text></Pressable>{shipAssignmentOpen ? readyLists.map((listId) => {
       const list = app.state.lists.find((value) => value.id === listId); const delivery = app.state.deliveries.find((value) => value.list_id === listId && value.courier_id === userId && isActiveShipment(value));

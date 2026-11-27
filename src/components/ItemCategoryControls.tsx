@@ -15,7 +15,7 @@ const SORT_OPTIONS: { id: CategoryItemSortOrder; label: string }[] = [
   { id: 'za', label: 'Z–A' },
 ];
 
-export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSortChange, selecting, selectedCount, onSelectingChange, onAssignCategory, onAddCategory, onAssignUser, onPurchase, mobileFilters }: {
+export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSortChange, selecting, selectedCount, purchaseCount = selectedCount, onSelectingChange, onAssignCategory, onAddCategory, onAssignUser, onPurchase, mobileFilters }: {
   mobileFilters?: { open: boolean; close: () => void };
   items: Item[];
   filter: string | null;
@@ -24,6 +24,7 @@ export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSo
   onSortChange: (value: CategoryItemSortOrder) => void;
   selecting: boolean;
   selectedCount: number;
+  purchaseCount?: number;
   onSelectingChange: (value: boolean) => void;
   onAssignCategory: (categoryName: string) => Promise<boolean>;
   onPurchase?: () => Promise<boolean>;
@@ -76,8 +77,10 @@ export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSo
       <Text style={styles.selectionTitle}>{selecting ? selectedCount ? `${selectedCount} asja valitud` : 'Vali asjad' : 'Muuda mitut asja korraga'}</Text>
       <View style={styles.selectionRow}>
         {!mobileFilters && <Button label={selecting ? 'Loobu' : 'Vali mitu'} variant="secondary" onPress={() => onSelectingChange(!selecting)} />}
-        {selecting && <Button label="Määra kategooria" onPress={() => setCategorySheetOpen(true)} disabled={!selectedCount || saving} />}
-        {selecting && onPurchase && <Button label="Määra ostetuks" disabled={!selectedCount || saving} onPress={async () => {
+        {selecting && <Button label="Määra kategooria" variant="secondary" onPress={() => setCategorySheetOpen(true)} disabled={!selectedCount || saving} />}
+        {selecting && onAssignUser && <Button label="Määra kasutajale" variant="secondary" onPress={() => setUserSheetOpen(true)} disabled={!selectedCount || saving} />}
+      </View>
+        {selecting && onPurchase && purchaseCount > 0 && <Button label={`Märgi ${purchaseCount} ${purchaseCount === 1 ? 'toode' : 'toodet'} ostetuks`} disabled={saving} onPress={async () => {
           setSaving(true);
           try {
             if (await onPurchase()) onSelectingChange(false);
@@ -85,8 +88,6 @@ export function ItemCategoryControls({ items, filter, onFilterChange, sort, onSo
             setSaving(false);
           }
         }} />}
-        {selecting && onAssignUser && <Button label="Määra kasutajale" onPress={() => setUserSheetOpen(true)} disabled={!selectedCount || saving} />}
-      </View>
     </View>}
 
     <Sheet visible={userSheetOpen} title="Määra kasutajale" onClose={() => { if (!saving) setUserSheetOpen(false); }}>

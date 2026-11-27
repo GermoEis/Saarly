@@ -33,13 +33,13 @@ export default function FloatingScreen() {
   const submit = async (addSeparate = false) => { if (!name.trim() || saving || (duplicateItem && !addSeparate)) return; setSaving(true); const saved = await app.addQuickItem({ name: name.trim(), quantity: Number(quantity) || 1, unit: unit.trim() || undefined, note: note.trim() || undefined, category_name: categoryName || undefined }, photo ? { uri: photo.uri, mimeType: photo.mimeType, base64: photo.base64 } : undefined); setSaving(false); if (saved) { reset(); setAdding(false); } };
   const increaseDuplicate = async () => { if (!duplicateItem || saving) return; setSaving(true); const saved = await app.increaseItemQuantity(duplicateItem.id, Number(quantity) || 1); setSaving(false); if (saved) { reset(); setAdding(false); } };
 
-  const controls = <ItemCategoryControls mobileFilters={{ open: filtersOpen, close: () => setFiltersOpen(false) }} items={allItems} filter={categoryFilter} onFilterChange={setCategoryFilter} sort={sortOrder} onSortChange={setSortOrder} selecting={selecting} selectedCount={selectedAvailableIds.length} onSelectingChange={setSelectionMode} onAssignCategory={(value) => app.assignItemsCategory(selectedAvailableIds, value)}
+  const controls = <ItemCategoryControls mobileFilters={{ open: filtersOpen, close: () => setFiltersOpen(false) }} items={allItems} filter={categoryFilter} onFilterChange={(category) => { setCategoryFilter(category); setSelectedIds([]); }} sort={sortOrder} onSortChange={setSortOrder} selecting={selecting} selectedCount={selectedAvailableIds.length} onSelectingChange={setSelectionMode} onAssignCategory={(value) => app.assignItemsCategory(selectedAvailableIds, value)}
       onPurchase={() => app.purchaseFloatingItems(selectedAvailableIds)}
       onAssignUser={app.isCreator ? (userId) => app.assignFloatingItems(selectedAvailableIds, userId) : undefined} onAddCategory={app.addSharedCategory} />;
   return <View style={{ flex: 1 }}><Page inlineTitle title="Jooksev list" action={app.isCreator ? <Button label="Lisa" icon="+" onPress={openAdding} /> : undefined}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
       <Button label={categoryFilter ?? 'Filtreeri'} variant="secondary" onPress={() => setFiltersOpen(true)} />
-      <Button label={selecting ? 'Loobu' : 'Vali mitu'} variant="secondary" onPress={() => setSelectionMode(!selecting)} />
+      <Button label={selecting ? 'Loobu' : 'Vali mitu'} icon="☷" variant="ghost" onPress={() => setSelectionMode(!selecting)} />
     </View>
     {items.length ? <View>{items.map((item, index) => {
       const category = categoryNameForItem(app.state, item);
