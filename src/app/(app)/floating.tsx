@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '@/context/AppContext';
 import { ItemCard } from '@/components/ItemCard';
 import { ItemCategoryControls } from '@/components/ItemCategoryControls';
@@ -14,7 +14,6 @@ import { ThemeColors } from '@/theme';
 
 export default function FloatingScreen() {
   const app = useApp(); const styles = makeStyles(app.themeColors);
-  const phone = useWindowDimensions().width < 600;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOrder, setSortOrder] = useState<CategoryItemSortOrder>('category');
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
@@ -34,21 +33,21 @@ export default function FloatingScreen() {
   const submit = async (addSeparate = false) => { if (!name.trim() || saving || (duplicateItem && !addSeparate)) return; setSaving(true); const saved = await app.addQuickItem({ name: name.trim(), quantity: Number(quantity) || 1, unit: unit.trim() || undefined, note: note.trim() || undefined, category_name: categoryName || undefined }, photo ? { uri: photo.uri, mimeType: photo.mimeType, base64: photo.base64 } : undefined); setSaving(false); if (saved) { reset(); setAdding(false); } };
   const increaseDuplicate = async () => { if (!duplicateItem || saving) return; setSaving(true); const saved = await app.increaseItemQuantity(duplicateItem.id, Number(quantity) || 1); setSaving(false); if (saved) { reset(); setAdding(false); } };
 
-  const controls = <ItemCategoryControls mobileFilters={phone ? { open: filtersOpen, close: () => setFiltersOpen(false) } : undefined} items={allItems} filter={categoryFilter} onFilterChange={setCategoryFilter} sort={sortOrder} onSortChange={setSortOrder} selecting={selecting} selectedCount={selectedAvailableIds.length} onSelectingChange={setSelectionMode} onAssignCategory={(value) => app.assignItemsCategory(selectedAvailableIds, value)}
+  const controls = <ItemCategoryControls mobileFilters={{ open: filtersOpen, close: () => setFiltersOpen(false) }} items={allItems} filter={categoryFilter} onFilterChange={setCategoryFilter} sort={sortOrder} onSortChange={setSortOrder} selecting={selecting} selectedCount={selectedAvailableIds.length} onSelectingChange={setSelectionMode} onAssignCategory={(value) => app.assignItemsCategory(selectedAvailableIds, value)}
       onPurchase={() => app.purchaseFloatingItems(selectedAvailableIds)}
       onAssignUser={app.isCreator ? (userId) => app.assignFloatingItems(selectedAvailableIds, userId) : undefined} onAddCategory={app.addSharedCategory} />;
-  return <View style={{ flex: 1 }}><Page inlineTitle={phone} title="Jooksev list" subtitle={phone ? undefined : app.isCreator ? 'Siin on ainult vabad asjad. Võetud asjad liiguvad kasutaja enda nimekirja.' : 'Siin on ainult vabad asjad. Võta need, mille saad ära tuua.'} action={app.isCreator ? <Button label={phone ? "Lisa" : "Lisa asi"} icon="+" onPress={openAdding} /> : undefined}>
-    {phone ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+  return <View style={{ flex: 1 }}><Page inlineTitle title="Jooksev list" action={app.isCreator ? <Button label="Lisa" icon="+" onPress={openAdding} /> : undefined}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
       <Button label={categoryFilter ?? 'Filtreeri'} variant="secondary" onPress={() => setFiltersOpen(true)} />
       <Button label={selecting ? 'Loobu' : 'Vali mitu'} variant="secondary" onPress={() => setSelectionMode(!selecting)} />
-    </View> : controls}
-    {items.length ? <View style={{ gap: phone ? 0 : 16 }}>{items.map((item, index) => {
+    </View>
+    {items.length ? <View>{items.map((item, index) => {
       const category = categoryNameForItem(app.state, item);
-      const grouped = phone && sortOrder === 'category';
+      const grouped = sortOrder === 'category';
       const heading = grouped && (!index || normalizeCategoryName(categoryNameForItem(app.state, items[index - 1])) !== normalizeCategoryName(category));
       return <View key={item.id}>
         {heading && <Text accessibilityRole="header" style={[styles.categoryLabel, { paddingVertical: 8 }]}>{category}</Text>}
-        <ItemCard item={item} listRow={phone} showCategory={!grouped} showAssignmentAction={!phone} selection={selecting ? { selected: selectedIds.includes(item.id), onToggle: () => toggleSelected(item.id) } : undefined} />
+        <ItemCard item={item} listRow showCategory={!grouped} selection={selecting ? { selected: selectedIds.includes(item.id), onToggle: () => toggleSelected(item.id) } : undefined} />
       </View>;
     })}</View> : <Empty icon="○" title={allItems.length ? 'Selles kategoorias pole asju' : 'Jooksev list on tühi'} body={allItems.length ? 'Vali teine kategooria või kuva kõik asjad.' : app.isCreator ? 'Lisa siia esimene asi või jäta mõne nimekirja toode määramata.' : 'Kõik tooted on juba kellegi käes või tehtud.'} />}
     <Sheet visible={adding} title="Lisa jooksvasse listi" onClose={() => { if (!saving) { setAdding(false); reset(); } }}>
@@ -60,7 +59,7 @@ export default function FloatingScreen() {
       <PhotoField value={photo} onChange={setPhoto} />
       {duplicateItem ? <DuplicateItemWarning item={duplicateItem} addition={Number(quantity) || 1} busy={saving} onIncrease={() => void increaseDuplicate()} onAddSeparate={() => void submit(true)} /> : <Button label={saving ? 'Lisan…' : 'Lisa jooksvasse listi'} onPress={() => void submit()} disabled={!name.trim() || saving} />}
     </Sheet>
-  </Page>{phone && controls}</View>;
+  </Page>{controls}</View>;
 }
 
 const makeStyles = (colors: ThemeColors) => StyleSheet.create({
