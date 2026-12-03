@@ -1,5 +1,6 @@
 import { Redirect, Tabs, router, usePathname, useIsFocused } from 'expo-router';
-import { ColorValue, Image, ScrollView, useWindowDimensions, Pressable, Text, View } from 'react-native';
+import { ColorValue, Image, Platform, ScrollView, useWindowDimensions, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '@/context/AppContext';
 import { AppIcon, AppIconName } from '@/components/AppIcon';
 import { Avatar, Loading } from '@/components/ui';
@@ -57,12 +58,14 @@ function Sidebar({ unread }: { unread: number }) {
 export default function AppLayout() {
   const app = useApp();
   const desktop = useWindowDimensions().width > 760;
+  const { bottom } = useSafeAreaInsets();
+  const tabBottomSpace = Platform.OS === 'web' ? Math.max(bottom, 20) : Math.max(bottom, 12);
   if (!app.ready) return <Loading />;
   if (!app.currentUser || !app.isMember) return <Redirect href="/" />;
   const unread = app.state.notifications.filter((value) => value.user_id === app.currentUser?.id && !value.read_at).length;
   const colors = app.themeColors;
   const groupName = app.state.groups[0]?.name ?? 'Vali grupp';
-  return <View style={{ flex: 1, flexDirection: 'row' }}>{desktop && <Sidebar unread={unread} />}<View style={{ flex: 1, minWidth: 0 }}><Tabs screenOptions={{ headerShown: true, headerStyle: { backgroundColor: colors.surface }, headerShadowVisible: false, headerTitle: () => <GroupTitle name={groupName} colors={colors} />, headerRight: () => <SettingsButton />, tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.tabInactive, tabBarStyle: { display: desktop ? 'none' : 'flex', height: 68, paddingTop: 7, paddingBottom: 9, backgroundColor: colors.surface, borderTopColor: colors.border, borderTopWidth: 1, boxShadow: '0 -1px 2px rgba(20, 35, 28, .035)' }, tabBarItemStyle: { paddingTop: 2 }, tabBarIconStyle: { marginBottom: 1 }, tabBarLabelStyle: { fontSize: 11.5, lineHeight: 15, fontWeight: '600' } }}>
+  return <View style={{ flex: 1, flexDirection: 'row' }}>{desktop && <Sidebar unread={unread} />}<View style={{ flex: 1, minWidth: 0 }}><Tabs screenOptions={{ headerShown: true, headerStyle: { backgroundColor: colors.surface }, headerShadowVisible: false, headerTitle: () => <GroupTitle name={groupName} colors={colors} />, headerRight: () => <SettingsButton />, tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.tabInactive, tabBarStyle: { display: desktop ? 'none' : 'flex', height: 70 + tabBottomSpace, paddingTop: 8, paddingBottom: tabBottomSpace, backgroundColor: colors.surface, borderTopColor: colors.border, borderTopWidth: 1, boxShadow: '0 -1px 2px rgba(20, 35, 28, .035)' }, tabBarItemStyle: { paddingTop: 2 }, tabBarIconStyle: { marginBottom: 1 }, tabBarLabelStyle: { fontSize: 11.5, lineHeight: 15, fontWeight: '600' } }}>
     <Tabs.Screen name="lists" options={{ title: 'Pealeht', tabBarIcon: tabIcon('home') }} />
     <Tabs.Screen name="assigned" options={{ title: 'Minu asjad', tabBarIcon: tabIcon('bag') }} />
     <Tabs.Screen name="floating" options={{ title: 'Jooksev list', tabBarIcon: tabIcon('list') }} />
