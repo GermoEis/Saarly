@@ -11,8 +11,8 @@ export interface ThemeColors {
 }
 
 export const lightColors: ThemeColors = {
-  ink: '#18211D', muted: '#68716C', primary: '#176B4D', primaryDark: '#0F513A', primarySoft: '#EAF3EE',
-  cream: '#F3F5F3', surface: '#FFFFFF', background: '#F5F6F5', border: '#E1E5E2', danger: '#A63D38',
+  ink: '#192D28', muted: '#60746E', primary: '#17624C', primaryDark: '#0F513A', primarySoft: '#E5F1E9',
+  cream: '#F3F5F3', surface: '#FFFFFF', background: '#F5F7F5', border: '#DDE5DD', danger: '#A63D38',
   dangerSoft: '#FBF1F0', gold: '#856413', field: '#FFFFFF', fieldBorder: '#CBD2CD', subtle: '#F3F5F4',
   secondaryBorder: '#C8D8CF', dangerBorder: '#E8CAC7', close: '#F0F2F1', tabInactive: '#737C77',
   progressTrack: '#E7EBE8', accentSoft: '#F3F2F8', accentBorder: '#D8D5E5', accentText: '#4B4774',
@@ -21,8 +21,8 @@ export const lightColors: ThemeColors = {
 };
 
 export const darkColors: ThemeColors = {
-  ink: '#F0F3F1', muted: '#A6AEA9', primary: '#45BE86', primaryDark: '#B9E9D1', primarySoft: '#19382B',
-  cream: '#0D120F', surface: '#161D19', background: '#101512', border: '#303A34', danger: '#F19A94',
+  ink: '#EFF6F0', muted: '#B4C9C0', primary: '#45BE86', primaryDark: '#B9E9D1', primarySoft: '#344E42',
+  cream: '#0D120F', surface: '#20302C', background: '#152320', border: '#3B5048', danger: '#F19A94',
   dangerSoft: '#352321', gold: '#E4C56B', field: '#121814', fieldBorder: '#465149', subtle: '#1C2420',
   secondaryBorder: '#355E49', dangerBorder: '#6A4440', close: '#252D28', tabInactive: '#929B95',
   progressTrack: '#2B342F', accentSoft: '#242432', accentBorder: '#4E4D67', accentText: '#CBC9EA',

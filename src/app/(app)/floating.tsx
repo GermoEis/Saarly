@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '@/context/AppContext';
-import { ItemCard } from '@/components/ItemCard';
+import { ProductRows } from '@/components/ProductRows';
 import { ItemCategoryControls } from '@/components/ItemCategoryControls';
 import { PhotoField, SelectedPhoto } from '@/components/PhotoField';
 import { Button, Empty, Field, Page, Sheet } from '@/components/ui';
-import { availableCategoryNames, categoryNameForItem, CategoryItemSortOrder, filterItemsByCategory, normalizeCategoryName, sortCategoryItems } from '@/data/itemCategories';
+import { availableCategoryNames, CategoryItemSortOrder, filterItemsByCategory, normalizeCategoryName, sortCategoryItems } from '@/data/itemCategories';
 import { FrequentItemSuggestions } from '@/components/FrequentItemSuggestions';
 import { frequentItemSuggestions } from '@/data/frequentItems';
 import { DuplicateItemWarning } from '@/components/DuplicateItemWarning';
@@ -37,19 +37,11 @@ export default function FloatingScreen() {
       onPurchase={() => app.purchaseFloatingItems(selectedAvailableIds)}
       onAssignUser={app.isCreator ? (userId) => app.assignFloatingItems(selectedAvailableIds, userId) : undefined} onAddCategory={app.addSharedCategory} />;
   return <View style={{ flex: 1 }}><Page inlineTitle title="Jooksev list" action={app.isCreator ? <Button label="Lisa" icon="+" onPress={openAdding} /> : undefined}>
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'flex-start', flexWrap: 'wrap', gap: 6 }}>
       <Button label={categoryFilter ?? 'Filtreeri'} variant="secondary" onPress={() => setFiltersOpen(true)} />
       <Button label={selecting ? 'Loobu' : 'Vali mitu'} icon="☷" variant="ghost" onPress={() => setSelectionMode(!selecting)} />
     </View>
-    {items.length ? <View>{items.map((item, index) => {
-      const category = categoryNameForItem(app.state, item);
-      const grouped = sortOrder === 'category';
-      const heading = grouped && (!index || normalizeCategoryName(categoryNameForItem(app.state, items[index - 1])) !== normalizeCategoryName(category));
-      return <View key={item.id}>
-        {heading && <Text accessibilityRole="header" style={[styles.categoryLabel, { paddingVertical: 8 }]}>{category}</Text>}
-        <ItemCard item={item} listRow showCategory={!grouped} selection={selecting ? { selected: selectedIds.includes(item.id), onToggle: () => toggleSelected(item.id) } : undefined} />
-      </View>;
-    })}</View> : <Empty icon="○" title={allItems.length ? 'Selles kategoorias pole asju' : 'Jooksev list on tühi'} body={allItems.length ? 'Vali teine kategooria või kuva kõik asjad.' : app.isCreator ? 'Lisa siia esimene asi või jäta mõne nimekirja toode määramata.' : 'Kõik tooted on juba kellegi käes või tehtud.'} />}
+    {items.length ? <ProductRows items={items} grouped={sortOrder === 'category'} selectedIds={selectedIds} onToggle={selecting ? toggleSelected : undefined} /> : <Empty icon="○" title={allItems.length ? 'Selles kategoorias pole asju' : 'Jooksev list on tühi'} body={allItems.length ? 'Vali teine kategooria või kuva kõik asjad.' : app.isCreator ? 'Lisa siia esimene asi või jäta mõne nimekirja toode määramata.' : 'Kõik tooted on juba kellegi käes või tehtud.'} />}
     <Sheet visible={adding} title="Lisa jooksvasse listi" onClose={() => { if (!saving) { setAdding(false); reset(); } }}>
       <Field label="Nimetus" value={name} onChangeText={setName} placeholder="Näiteks piim" autoFocus />
       <FrequentItemSuggestions suggestions={suggestions} onSelect={(suggestion) => { setName(suggestion.name); setQuantity(String(suggestion.quantity)); setUnit(suggestion.unit ?? ''); setNote(suggestion.note ?? ''); if (suggestion.categoryName) setCategoryName(suggestion.categoryName); }} />

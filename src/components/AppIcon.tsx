@@ -1,10 +1,15 @@
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
-export type AppIconName = 'list' | 'check' | 'floating' | 'notes' | 'bell' | 'chevron-down' | 'chevron-right' | 'archive' | 'image' | 'user' | 'ship' | 'plus' | 'alert' | 'edit' | 'external' | 'phone' | 'refresh' | 'sun' | 'moon' | 'camera' | 'arrow-up' | 'arrow-down' | 'arrow-left' | 'help' | 'euro' | 'close';
+export type AppIconName = 'home' | 'bag' | 'settings' | 'chart' | 'trash' | 'list' | 'check' | 'floating' | 'notes' | 'bell' | 'chevron-down' | 'chevron-right' | 'archive' | 'image' | 'user' | 'ship' | 'plus' | 'alert' | 'edit' | 'external' | 'phone' | 'refresh' | 'sun' | 'moon' | 'camera' | 'arrow-up' | 'arrow-down' | 'arrow-left' | 'help' | 'euro' | 'close';
 
 export function AppIcon({ name, size = 22, color, strokeWidth = 2 }: { name: AppIconName; size?: number; color: string; strokeWidth?: number }) {
   const common = { stroke: color, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    {name === 'home' && <Path d="M3 11l9-8 9 8 M5 10v11h14V10 M10 21v-7h4v7" {...common} />}
+    {name === 'bag' && <Path d="M4 8h16l-1 13H5z M8 9V7a4 4 0 0 1 8 0v2" {...common} />}
+    {name === 'settings' && <Path d="M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6" {...common} />}
+    {name === 'chart' && <Path d="M4 20h17M7 16v-4M12 16V5M17 16V9" {...common} />}
+    {name === 'trash' && <Path d="M4 6h16M8 6V3h8v3M6 6l1 15h10l1-15" {...common} />}
     {name === 'list' ? <>
       <Circle cx="5" cy="6" r="1" fill={color} />
       <Circle cx="5" cy="12" r="1" fill={color} />

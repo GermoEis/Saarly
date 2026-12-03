@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Alert, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '@/context/AppContext';
+import { ProductRows } from '@/components/ProductRows';
 import { ItemCard } from '@/components/ItemCard';
 import { ItemCategoryControls } from '@/components/ItemCategoryControls';
 import { DeliveryFormSheet } from '@/components/DeliveryFormSheet';
@@ -11,7 +12,7 @@ import { Item, Profile, STATUS_META } from '@/types/domain';
 import { assignedItemsForUser } from '@/data/business';
 import { AppIcon } from '@/components/AppIcon';
 import { departureTime, isActiveShipment } from '@/data/departures';
-import { categoryNameForItem, normalizeCategoryName, CategoryItemSortOrder, filterItemsByCategory, sortCategoryItems } from '@/data/itemCategories';
+import { CategoryItemSortOrder, filterItemsByCategory, sortCategoryItems } from '@/data/itemCategories';
 import { recentDeliveriesForUser } from '@/data/recentDeliveries';
 
 export default function AssignedScreen() {
@@ -52,20 +53,9 @@ export default function AssignedScreen() {
   const toggleMember = (memberId: string) => setOpenMemberIds((ids) => ids.includes(memberId) ? ids.filter((id) => id !== memberId) : [...ids, memberId]);
   const setSelectionMode = (value: boolean) => { setSelecting(value); if (!value) setSelectedIds([]); };
   const toggleSelected = (id: string) => setSelectedIds((ids) => ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id]);
-  const selectionFor = (item: Item) => selecting ? { selected: selectedIds.includes(item.id), onToggle: () => toggleSelected(item.id) } : undefined;
   const releaseAll = () => { const run = () => app.releaseAll(); if (Platform.OS === 'web') { if (window.confirm('Kas sa ei saa praegu ühtegi määratud asja võtta? Kõik ostmata asjad liiguvad jooksvasse listi.')) run(); } else Alert.alert('Kas ei saa praegu midagi võtta?', 'Kõik ostmata asjad liiguvad jooksvasse listi.', [{ text: 'Loobu', style: 'cancel' }, { text: 'Jah, vabasta kõik', style: 'destructive', onPress: run }]); };
 
-  const renderItems = (sectionItems: Item[]) => {
-    const grouped = sortOrder === 'category';
-    return <View>{sectionItems.map((item, index) => {
-      const category = categoryNameForItem(app.state, item);
-      const heading = grouped && (index === 0 || normalizeCategoryName(categoryNameForItem(app.state, sectionItems[index - 1])) !== normalizeCategoryName(category));
-      return <View key={item.id}>
-        {heading && <Text accessibilityRole="header" style={styles.categoryHeading}>{category}</Text>}
-        <ItemCard item={item} compact listRow showCategory={!grouped} selection={selectionFor(item)} />
-      </View>;
-    })}</View>;
-  };
+  const renderItems = (items: Item[]) => <ProductRows items={items} grouped={sortOrder === 'category'} selectedIds={selectedIds} onToggle={selecting ? toggleSelected : undefined} />;
   const selectedToBuy = toBuy.filter((item) => selectedIds.includes(item.id));
   const purchaseSelected = async () => {
     for (const item of selectedToBuy) {
